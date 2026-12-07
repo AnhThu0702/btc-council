@@ -1,0 +1,58 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "BTC Intelligence Council API",
+    "version": "1.2.0",
+    "description": "Dữ liệu nghiên cứu Bitcoin cập nhật mỗi 15 phút: giá, Fear & Greed, phái sinh, vĩ mô, tin tức, thống kê đợt sợ hãi và so sánh chiến lược. Chỉ đọc."
+  },
+  "servers": [{ "url": "https://YOUR-SITE.onrender.com" }],
+  "paths": {
+    "/api/summary": {
+      "get": {
+        "operationId": "getSummary",
+        "summary": "Ảnh chụp mới nhất: giá, thay đổi 1/7/30 ngày, đỉnh lịch sử, Fear & Greed 7 ngày, đợt sợ hãi hiện tại, thống kê lịch sử F&G<20, phái sinh, vĩ mô, DCA, cảnh báo, tin tức. LUÔN gọi đầu tiên.",
+        "responses": { "200": { "description": "Snapshot JSON", "content": { "application/json": { "schema": { "type": "object" } } } } }
+      }
+    },
+    "/api/fear-study": {
+      "get": {
+        "operationId": "getFearStudy",
+        "summary": "Thống kê các đợt Fear & Greed dưới ngưỡng: từng đợt, thời điểm vào lệnh, kỳ hạn nắm giữ, mục tiêu chốt lời.",
+        "parameters": [
+          { "name": "threshold", "in": "query", "required": false, "description": "Ngưỡng F&G (1–50), mặc định 20", "schema": { "type": "integer", "default": 20, "minimum": 1, "maximum": 50 } }
+        ],
+        "responses": { "200": { "description": "Fear study JSON", "content": { "application/json": { "schema": { "type": "object" } } } } }
+      }
+    },
+    "/api/strategy": {
+      "get": {
+        "operationId": "getStrategy",
+        "summary": "So sánh DCA hằng tháng, Buy & Hold, DCA chỉ mua khi F&G thấp với cùng ngân sách; các giai đoạn lỗ và đối chiếu tâm lý.",
+        "parameters": [
+          { "name": "start", "in": "query", "required": false, "description": "Ngày bắt đầu YYYY-MM-DD (từ 2015-07-20)", "schema": { "type": "string", "default": "2018-02-01" } },
+          { "name": "monthly", "in": "query", "required": false, "description": "Số USD mỗi tháng", "schema": { "type": "number", "default": 100 } },
+          { "name": "threshold", "in": "query", "required": false, "description": "Ngưỡng F&G cho Fear DCA", "schema": { "type": "integer", "default": 20 } },
+          { "name": "compact", "in": "query", "required": true, "description": "Luôn dùng 1", "schema": { "type": "string", "enum": ["1"], "default": "1" } }
+        ],
+        "responses": { "200": { "description": "Strategy JSON", "content": { "application/json": { "schema": { "type": "object" } } } } }
+      }
+    },
+    "/api/chart": {
+      "get": {
+        "operationId": "getDailyPrices",
+        "summary": "Giá đóng cửa ngày kèm Fear & Greed cùng ngày (UTC).",
+        "parameters": [
+          { "name": "days", "in": "query", "required": true, "description": "Số ngày gần nhất (tối đa 730)", "schema": { "type": "integer", "default": 90, "minimum": 1, "maximum": 730 } }
+        ],
+        "responses": { "200": { "description": "Mảng {day, close, fear, classification}", "content": { "application/json": { "schema": { "type": "array", "items": { "type": "object" } } } } } }
+      }
+    },
+    "/api/reports": {
+      "get": {
+        "operationId": "getReports",
+        "summary": "30 báo cáo gần nhất (báo cáo ngày tự động kind=digest, và báo cáo tuần/tháng nếu có).",
+        "responses": { "200": { "description": "Danh sách báo cáo", "content": { "application/json": { "schema": { "type": "array", "items": { "type": "object" } } } } } }
+      }
+    }
+  }
+}

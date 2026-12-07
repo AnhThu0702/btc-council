@@ -1,0 +1,9 @@
+.env
+data/
+__pycache__/
+*.pyc
+_backup_v1.0/
+.publish/
+site/data/
+BTC-Intelligence-ChatGPT-*.md
+*.docx

@@ -1,0 +1,64 @@
+{
+  "cleanUrls": true,
+  "functions": {
+    "api/chat.py": {
+      "maxDuration": 60
+    }
+  },
+  "git": {
+    "deploymentEnabled": {
+      "data": false
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/data/:path*",
+      "destination": "https://raw.githubusercontent.com/AnhThu0702/btc-council/data/:path*"
+    },
+    {
+      "source": "/summary",
+      "destination": "https://raw.githubusercontent.com/AnhThu0702/btc-council/data/summary.txt"
+    },
+    {
+      "source": "/openapi.json",
+      "destination": "https://raw.githubusercontent.com/AnhThu0702/btc-council/data/openapi.json"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/data/(.*)\\.json",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/json; charset=utf-8"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=60"
+        },
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        }
+      ]
+    },
+    {
+      "source": "/openapi.json",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/json; charset=utf-8"
+        }
+      ]
+    },
+    {
+      "source": "/summary",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/plain; charset=utf-8"
+        }
+      ]
+    }
+  ]
+}

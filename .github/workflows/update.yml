@@ -1,0 +1,37 @@
+# Updates BTC data every 30 minutes on GitHub's servers (free for public repos) and publishes
+# the JSON snapshot to the `data` branch that the Vercel site reads. Secrets: Settings → Secrets and variables → Actions.
+name: Update BTC data
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: update-data
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Run update cycle
+        env:
+          PUBLIC_MODE: '1'
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          PUBLISH_REMOTE: https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git
+          PUBLIC_SITE_URL: ${{ vars.PUBLIC_SITE_URL }}
+          TZ_OFFSET_HOURS: '7'
+          DIGEST_HOUR: '8'
+          SMTP_HOST: smtp.gmail.com
+          SMTP_PORT: '587'
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          ALERT_EMAIL_TO: ${{ secrets.ALERT_EMAIL_TO }}
+        run: python cron_job.py

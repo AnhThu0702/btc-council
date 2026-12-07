@@ -1,0 +1,56 @@
+//@version=5
+// BTC Intelligence Council — chỉ báo chu kỳ cho TradingView (nghiên cứu, không phải lệnh giao dịch)
+// Dùng trên biểu đồ BTCUSD khung ngày (D) hoặc tuần (W). Chỉ dùng dữ liệu giá TradingView có sẵn;
+// Fear & Greed / funding / vĩ mô xem trên website (Pine Script không gọi được API bên ngoài).
+indicator("BTC Council · Chu kỳ", overlay=true, max_lines_count=50, max_labels_count=50)
+
+// ---- Thiết lập
+showMA      = input.bool(true,  "Đường 200 tuần (200W MA)")
+showMayer   = input.bool(true,  "Dải Mayer Multiple (200D MA × hệ số)")
+mayerLow    = input.float(0.8,  "Mayer thấp (vùng rẻ lịch sử)", step=0.05)
+mayerHigh   = input.float(2.4,  "Mayer cao (vùng nóng lịch sử)", step=0.05)
+ddAlert     = input.float(-50,  "Cảnh báo khi cách đỉnh ≤ (%)", step=1)
+showHalving = input.bool(true,  "Mốc Halving")
+
+// ---- 200W MA (dữ liệu tuần) và 200D MA
+ma200w = request.security(syminfo.tickerid, "W", ta.sma(close, 200), lookahead=barmerge.lookahead_off)
+ma200d = request.security(syminfo.tickerid, "D", ta.sma(close, 200), lookahead=barmerge.lookahead_off)
+plot(showMA ? ma200w : na, "200W MA", color=color.new(color.orange, 0), linewidth=2)
+plot(showMayer ? ma200d * mayerLow : na,  "Mayer thấp", color=color.new(color.teal, 20))
+plot(showMayer ? ma200d * mayerHigh : na, "Mayer cao",  color=color.new(color.red, 20))
+mayer = close / ma200d
+
+// ---- Drawdown từ đỉnh lịch sử (theo dữ liệu có trên biểu đồ)
+var float ath = na
+ath := na(ath) ? high : math.max(ath, high)
+dd = (close / ath - 1) * 100
+
+// ---- Mốc Halving (UTC)
+halving(y, m, d) => timestamp("UTC", y, m, d, 0, 0)
+var int[] hv = array.from(halving(2012,11,28), halving(2016,7,9), halving(2020,5,11), halving(2024,4,20))
+if showHalving
+    for i = 0 to array.size(hv) - 1
+        t = array.get(hv, i)
+        if time[1] < t and time >= t
+            line.new(bar_index, low, bar_index, high, extend=extend.both, color=color.new(color.yellow, 60), style=line.style_dashed)
+            label.new(bar_index, high, "Halving " + str.tostring(i + 1), color=color.new(color.yellow, 30), textcolor=color.black, size=size.tiny)
+
+// ---- Bảng thông tin
+var table tb = table.new(position.top_right, 2, 5, bgcolor=color.new(color.black, 30), border_width=1)
+if barstate.islast
+    table.cell(tb, 0, 0, "BTC Council", text_color=color.orange)
+    table.cell(tb, 1, 0, "nghiên cứu", text_color=color.gray)
+    table.cell(tb, 0, 1, "Cách đỉnh", text_color=color.white)
+    table.cell(tb, 1, 1, str.tostring(dd, "#.0") + "%", text_color=dd <= ddAlert ? color.teal : color.white)
+    table.cell(tb, 0, 2, "Mayer Multiple", text_color=color.white)
+    table.cell(tb, 1, 2, str.tostring(mayer, "#.00"), text_color=mayer <= mayerLow ? color.teal : mayer >= mayerHigh ? color.red : color.white)
+    table.cell(tb, 0, 3, "Giá / 200W MA", text_color=color.white)
+    table.cell(tb, 1, 3, str.tostring(close / ma200w, "#.00") + "×", text_color=close < ma200w ? color.teal : color.white)
+    table.cell(tb, 0, 4, "Ngày từ Halving 4", text_color=color.white)
+    table.cell(tb, 1, 4, str.tostring(math.floor((time - array.get(hv, 3)) / 86400000)), text_color=color.white)
+
+// ---- Điều kiện cảnh báo (tạo Alert trong TradingView → chọn "Gửi email")
+alertcondition(ta.crossunder(close, ma200w), "Giá cắt xuống 200W MA", "BTC đóng dưới 200W MA — vùng nghiên cứu tích lũy lịch sử (không phải lệnh mua).")
+alertcondition(ta.crossunder(mayer, mayerLow), "Mayer dưới ngưỡng thấp", "Mayer Multiple dưới ngưỡng thấp — vùng giá rẻ theo lịch sử.")
+alertcondition(ta.crossover(mayer, mayerHigh), "Mayer trên ngưỡng cao", "Mayer Multiple trên ngưỡng cao — vùng nóng theo lịch sử, xem xét rủi ro.")
+alertcondition(ta.crossunder(dd, ddAlert), "Drawdown vượt ngưỡng", "BTC giảm sâu hơn ngưỡng drawdown đã đặt so với đỉnh lịch sử.")
